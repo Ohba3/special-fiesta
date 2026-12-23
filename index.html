@@ -1,0 +1,949 @@
+﻿
+
+
+
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ニコニコ風 ToDo & カレンダー</title>
+
+<style>
+/* =========================
+   基本デザイン
+========================= */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 20px;
+  font-family: "Meiryo", "Yu Gothic", sans-serif;
+  background:
+    radial-gradient(circle at top, #292929 0%, #111 55%, #080808 100%);
+  color: #eee;
+}
+
+.container {
+  max-width: 1000px;
+  margin: 0 auto;
+}
+
+header {
+  text-align: center;
+  margin-bottom: 25px;
+}
+
+.logo {
+  display: inline-block;
+  color: white;
+  background: #e60033;
+  font-size: 28px;
+  font-weight: bold;
+  padding: 10px 24px;
+  border-radius: 7px;
+  letter-spacing: 2px;
+  box-shadow: 0 4px 15px #e6003355;
+}
+
+header p {
+  color: #aaa;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+/* =========================
+   動画プレイヤー風エリア
+========================= */
+.player {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  background: linear-gradient(135deg, #181818, #303030, #111);
+  border: 1px solid #444;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 25px;
+  box-shadow: 0 8px 25px #0009;
+}
+
+.player-title {
+  position: absolute;
+  top: 12px;
+  left: 15px;
+  z-index: 5;
+  color: #ddd;
+  font-size: 13px;
+  background: #0009;
+  padding: 6px 10px;
+  border-radius: 4px;
+}
+
+.quality {
+  position: absolute;
+  right: 15px;
+  top: 12px;
+  z-index: 5;
+  background: #e60033;
+  color: white;
+  font-size: 12px;
+  font-weight: bold;
+  padding: 5px 9px;
+  border-radius: 4px;
+}
+
+.player-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.play-icon {
+  width: 65px;
+  height: 65px;
+  background: #e60033;
+  border-radius: 50%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 27px;
+  padding-left: 5px;
+  box-shadow: 0 0 25px #e6003377;
+}
+
+.player-center h2 {
+  font-size: 20px;
+  margin: 12px 0 4px;
+  color: white;
+}
+
+.player-center p {
+  font-size: 12px;
+  color: #aaa;
+  margin: 0;
+}
+
+/* 流れるコメント */
+.comment {
+  position: absolute;
+  white-space: nowrap;
+  font-weight: bold;
+  font-size: 19px;
+  color: white;
+  text-shadow: 2px 2px 3px black, -1px -1px 2px black;
+  animation: moveComment 12s linear infinite;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.comment.c1 {
+  top: 65px;
+  animation-delay: 0s;
+}
+
+.comment.c2 {
+  top: 115px;
+  animation-delay: 4s;
+  color: #ffdf65;
+}
+
+.comment.c3 {
+  top: 165px;
+  animation-delay: 8s;
+  color: #9be7ff;
+}
+
+@keyframes moveComment {
+  from {
+    transform: translateX(1050px);
+  }
+  to {
+    transform: translateX(-500px);
+  }
+}
+
+.player-controls {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 32px;
+  background: #080808dd;
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+  gap: 10px;
+  color: #ccc;
+  font-size: 11px;
+}
+
+.progress {
+  height: 4px;
+  background: #555;
+  flex: 1;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.progress-inner {
+  width: 42%;
+  height: 100%;
+  background: #e60033;
+}
+
+/* =========================
+   メインレイアウト
+========================= */
+.main-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.panel {
+  background: #202020;
+  border: 1px solid #3a3a3a;
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: 0 5px 18px #0006;
+}
+
+.panel h2 {
+  font-size: 19px;
+  margin: 0 0 18px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #e60033;
+}
+
+.panel h2 span {
+  color: #e60033;
+  margin-right: 7px;
+}
+
+/* =========================
+   カレンダー
+========================= */
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.calendar-header button {
+  background: #333;
+  color: white;
+  border: 1px solid #555;
+  padding: 7px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.calendar-header button:hover {
+  background: #e60033;
+}
+
+#monthYear {
+  font-weight: bold;
+  font-size: 17px;
+}
+
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+}
+
+.weekday {
+  text-align: center;
+  font-size: 12px;
+  color: #aaa;
+  padding: 7px 0;
+}
+
+.weekday:first-child {
+  color: #ff7777;
+}
+
+.weekday:last-child {
+  color: #70aaff;
+}
+
+.day {
+  min-height: 43px;
+  border: 1px solid #383838;
+  border-radius: 5px;
+  background: #292929;
+  color: #eee;
+  cursor: pointer;
+  position: relative;
+  font-size: 13px;
+}
+
+.day:hover {
+  border-color: #e60033;
+  background: #3a2229;
+}
+
+.day.today {
+  border: 2px solid #e60033;
+}
+
+.day.selected {
+  background: #e60033;
+  color: white;
+  border-color: #ff6685;
+  font-weight: bold;
+}
+
+.day.empty {
+  background: transparent;
+  border: none;
+  cursor: default;
+}
+
+.day .dot {
+  width: 5px;
+  height: 5px;
+  background: #ffdf65;
+  border-radius: 50%;
+  position: absolute;
+  bottom: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* =========================
+   入力欄とボタン
+========================= */
+.input-area {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 15px;
+}
+
+input {
+  min-width: 0;
+  flex: 1;
+  background: #111;
+  border: 1px solid #555;
+  color: white;
+  padding: 11px;
+  border-radius: 5px;
+  font-size: 14px;
+  outline: none;
+}
+
+input:focus {
+  border-color: #e60033;
+  box-shadow: 0 0 0 2px #e6003333;
+}
+
+.add-btn {
+  background: #e60033;
+  color: white;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 16px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.add-btn:hover {
+  background: #ff3159;
+}
+
+/* =========================
+   リスト
+========================= */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.list-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #2b2b2b;
+  border: 1px solid #404040;
+  border-radius: 6px;
+  padding: 10px;
+  font-size: 14px;
+}
+
+.list-item input[type="checkbox"] {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  accent-color: #e60033;
+  cursor: pointer;
+}
+
+.item-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.list-item.completed .item-text {
+  text-decoration: line-through;
+  color: #888;
+}
+
+.delete-btn {
+  background: #444;
+  color: #ddd;
+  border: none;
+  border-radius: 4px;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+
+.delete-btn:hover {
+  background: #e60033;
+  color: white;
+}
+
+.empty-message {
+  text-align: center;
+  color: #888;
+  font-size: 13px;
+  padding: 15px 0;
+}
+
+.date-label {
+  color: #aaa;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.count {
+  color: #aaa;
+  font-size: 12px;
+  margin-top: 12px;
+  text-align: right;
+}
+
+/* =========================
+   フッター
+========================= */
+footer {
+  text-align: center;
+  color: #666;
+  font-size: 11px;
+  margin-top: 25px;
+}
+
+/* =========================
+   スマホ対応
+========================= */
+@media (max-width: 700px) {
+  body {
+    padding: 12px;
+  }
+
+  .main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .player {
+    height: 210px;
+  }
+
+  .comment {
+    font-size: 16px;
+  }
+
+  .panel {
+    padding: 15px;
+  }
+}
+
+@media (max-width: 380px) {
+  .input-area {
+    flex-wrap: wrap;
+  }
+
+  .input-area input {
+    flex-basis: 100%;
+  }
+
+  .add-btn {
+    width: 100%;
+  }
+
+  .day {
+    min-height: 37px;
+    font-size: 11px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo">NICO STYLE</div>
+    <p>コメントが流れる、毎日の予定管理。</p>
+  </header>
+
+  <!-- 動画プレイヤー風エリア -->
+  <section class="player">
+    <div class="player-title">▶ マイページ / スケジュール</div>
+    <div class="quality">1080p HD</div>
+
+    <div class="comment c1">今日も一日がんばろう！</div>
+    <div class="comment c2">予定をチェック！！</div>
+    <div class="comment c3">ToDo管理は大事</div>
+
+    <div class="player-center">
+      <div class="play-icon">▶</div>
+      <h2>MY DAILY LIFE</h2>
+      <p>今日の予定を確認しよう！</p>
+    </div>
+
+    <div class="player-controls">
+      <span>▶</span>
+      <span>00:42</span>
+      <div class="progress">
+        <div class="progress-inner"></div>
+      </div>
+      <span>01:40</span>
+      <span>⚙</span>
+      <span>1080p</span>
+    </div>
+  </section>
+
+  <div class="main-grid">
+
+    <!-- カレンダー -->
+    <section class="panel">
+      <h2><span>▦</span>カレンダー</h2>
+
+      <div class="calendar-header">
+        <button id="prevMonth" aria-label="前の月">◀</button>
+        <div id="monthYear"></div>
+        <button id="nextMonth" aria-label="次の月">▶</button>
+      </div>
+
+      <div class="calendar" id="calendar">
+        <div class="weekday">日</div>
+        <div class="weekday">月</div>
+        <div class="weekday">火</div>
+        <div class="weekday">水</div>
+        <div class="weekday">木</div>
+        <div class="weekday">金</div>
+        <div class="weekday">土</div>
+      </div>
+    </section>
+
+    <!-- 予定管理 -->
+    <section class="panel">
+      <h2><span>▣</span>予定管理</h2>
+
+      <div class="date-label" id="selectedDateLabel"></div>
+
+      <div class="input-area">
+        <input
+          type="text"
+          id="eventInput"
+          placeholder="予定を入力..."
+          aria-label="予定を入力"
+        >
+        <button class="add-btn" id="addEvent">追加</button>
+      </div>
+
+      <div class="list" id="eventList"></div>
+    </section>
+
+    <!-- ToDo -->
+    <section class="panel" style="grid-column: 1 / -1;">
+      <h2><span>✓</span>ToDoリスト</h2>
+
+      <div class="input-area">
+        <input
+          type="text"
+          id="taskInput"
+          placeholder="やることを入力..."
+          aria-label="やることを入力"
+        >
+        <button class="add-btn" id="addTask">追加</button>
+      </div>
+
+      <div class="list" id="taskList"></div>
+      <div class="count" id="taskCount"></div>
+    </section>
+
+  </div>
+
+  <footer>
+    MY SCHEDULE PLAYER | NICO STYLE DESIGN
+  </footer>
+
+</div>
+
+<script>
+/* =========================
+   データの読み込み
+========================= */
+
+function loadData(key) {
+  try {
+    const data = localStorage.getItem(key);
+    return data ? JSON.parse(data) : [];
+  } catch (error) {
+    console.warn("保存データを読み込めませんでした:", error);
+    return [];
+  }
+}
+
+let tasks = loadData("myTasks");
+let events = loadData("myEvents");
+
+if (!Array.isArray(tasks)) tasks = [];
+if (!Array.isArray(events)) events = [];
+
+/* =========================
+   日付の設定
+========================= */
+
+const today = new Date();
+
+let currentYear = today.getFullYear();
+let currentMonth = today.getMonth();
+
+let selectedDate = formatDate(today);
+
+function formatDate(date) {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function saveTasks() {
+  try {
+    localStorage.setItem("myTasks", JSON.stringify(tasks));
+  } catch (error) {
+    console.warn("ToDoを保存できませんでした:", error);
+  }
+}
+
+function saveEvents() {
+  try {
+    localStorage.setItem("myEvents", JSON.stringify(events));
+  } catch (error) {
+    console.warn("予定を保存できませんでした:", error);
+  }
+}
+
+/* =========================
+   カレンダー表示
+========================= */
+
+function renderCalendar() {
+  const calendar = document.getElementById("calendar");
+
+  // 曜日の表示だけ残す
+  calendar.innerHTML = `
+    <div class="weekday">日</div>
+    <div class="weekday">月</div>
+    <div class="weekday">火</div>
+    <div class="weekday">水</div>
+    <div class="weekday">木</div>
+    <div class="weekday">金</div>
+    <div class="weekday">土</div>
+  `;
+
+  document.getElementById("monthYear").textContent =
+    `${currentYear}年 ${currentMonth + 1}月`;
+
+  const firstDay = new Date(currentYear, currentMonth, 1).getDay();
+  const lastDate = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+  // 月初めの空白
+  for (let i = 0; i < firstDay; i++) {
+    const empty = document.createElement("div");
+    empty.className = "day empty";
+    calendar.appendChild(empty);
+  }
+
+  // 日付を作成
+  for (let day = 1; day <= lastDate; day++) {
+    const date = new Date(currentYear, currentMonth, day);
+    const dateString = formatDate(date);
+
+    const button = document.createElement("button");
+    button.className = "day";
+    button.textContent = day;
+    button.setAttribute("aria-label", `${currentYear}年${currentMonth + 1}月${day}日`);
+
+    if (dateString === formatDate(today)) {
+      button.classList.add("today");
+    }
+
+    if (dateString === selectedDate) {
+      button.classList.add("selected");
+    }
+
+    // 予定がある日にはマークを表示
+    const hasEvent = events.some(event => event.date === dateString);
+
+    if (hasEvent) {
+      const dot = document.createElement("span");
+      dot.className = "dot";
+      button.appendChild(dot);
+    }
+
+    button.addEventListener("click", () => {
+      selectedDate = dateString;
+      renderCalendar();
+      renderEvents();
+    });
+
+    calendar.appendChild(button);
+  }
+}
+
+/* =========================
+   月の切り替え
+========================= */
+
+document.getElementById("prevMonth").addEventListener("click", () => {
+  currentMonth--;
+
+  if (currentMonth < 0) {
+    currentMonth = 11;
+    currentYear--;
+  }
+
+  renderCalendar();
+});
+
+document.getElementById("nextMonth").addEventListener("click", () => {
+  currentMonth++;
+
+  if (currentMonth > 11) {
+    currentMonth = 0;
+    currentYear++;
+  }
+
+  renderCalendar();
+});
+
+/* =========================
+   予定の表示
+========================= */
+
+function renderEvents() {
+  const list = document.getElementById("eventList");
+  const label = document.getElementById("selectedDateLabel");
+
+  label.textContent = `選択日：${selectedDate}`;
+
+  list.innerHTML = "";
+
+  const filteredEvents = events.filter(
+    event => event.date === selectedDate
+  );
+
+  if (filteredEvents.length === 0) {
+    list.innerHTML =
+      '<div class="empty-message">この日の予定はありません</div>';
+    return;
+  }
+
+  filteredEvents.forEach(event => {
+    const item = document.createElement("div");
+    item.className = "list-item";
+
+    if (event.completed) {
+      item.classList.add("completed");
+    }
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = !!event.completed;
+    checkbox.setAttribute("aria-label", "予定を完了にする");
+
+    checkbox.addEventListener("change", () => {
+      event.completed = checkbox.checked;
+      saveEvents();
+      renderEvents();
+    });
+
+    const text = document.createElement("span");
+    text.className = "item-text";
+    text.textContent = event.text;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-btn";
+    deleteButton.textContent = "削除";
+    deleteButton.setAttribute("aria-label", "予定を削除");
+
+    deleteButton.addEventListener("click", () => {
+      events = events.filter(e => e.id !== event.id);
+      saveEvents();
+      renderEvents();
+      renderCalendar();
+    });
+
+    item.append(checkbox, text, deleteButton);
+    list.appendChild(item);
+  });
+}
+
+/* =========================
+   予定の追加
+========================= */
+
+function addEvent() {
+  const input = document.getElementById("eventInput");
+  const text = input.value.trim();
+
+  if (!text) {
+    input.focus();
+    return;
+  }
+
+  events.push({
+    id: Date.now() + Math.random(),
+    date: selectedDate,
+    text: text,
+    completed: false
+  });
+
+  saveEvents();
+
+  input.value = "";
+  input.focus();
+
+  renderEvents();
+  renderCalendar();
+}
+
+document.getElementById("addEvent").addEventListener("click", addEvent);
+
+document.getElementById("eventInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    addEvent();
+  }
+});
+
+/* =========================
+   ToDoの表示
+========================= */
+
+function renderTasks() {
+  const list = document.getElementById("taskList");
+  const count = document.getElementById("taskCount");
+
+  list.innerHTML = "";
+
+  if (tasks.length === 0) {
+    list.innerHTML =
+      '<div class="empty-message">ToDoはまだありません</div>';
+    count.textContent = "";
+    return;
+  }
+
+  const unfinished = tasks.filter(task => !task.completed).length;
+
+  count.textContent =
+    `未完了：${unfinished}件 / 全${tasks.length}件`;
+
+  tasks.forEach(task => {
+    const item = document.createElement("div");
+    item.className = "list-item";
+
+    if (task.completed) {
+      item.classList.add("completed");
+    }
+
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.checked = !!task.completed;
+    checkbox.setAttribute("aria-label", "ToDoを完了にする");
+
+    checkbox.addEventListener("change", () => {
+      task.completed = checkbox.checked;
+      saveTasks();
+      renderTasks();
+    });
+
+    const text = document.createElement("span");
+    text.className = "item-text";
+    text.textContent = task.text;
+
+    const deleteButton = document.createElement("button");
+    deleteButton.className = "delete-btn";
+    deleteButton.textContent = "削除";
+    deleteButton.setAttribute("aria-label", "ToDoを削除");
+
+    deleteButton.addEventListener("click", () => {
+      tasks = tasks.filter(t => t.id !== task.id);
+      saveTasks();
+      renderTasks();
+    });
+
+    item.append(checkbox, text, deleteButton);
+    list.appendChild(item);
+  });
+}
+
+/* =========================
+   ToDoの追加
+========================= */
+
+function addTask() {
+  const input = document.getElementById("taskInput");
+  const text = input.value.trim();
+
+  if (!text) {
+    input.focus();
+    return;
+  }
+
+  tasks.push({
+    id: Date.now() + Math.random(),
+    text: text,
+    completed: false
+  });
+
+  saveTasks();
+
+  input.value = "";
+  input.focus();
+
+  renderTasks();
+}
+
+document.getElementById("addTask").addEventListener("click", addTask);
+
+document.getElementById("taskInput").addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    addTask();
+  }
+});
+
+/* =========================
+   最初の画面を表示
+========================= */
+
+renderCalendar();
+renderEvents();
+renderTasks();
+
+</script>
+</body>
+</html>
